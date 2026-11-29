@@ -4,7 +4,8 @@ from lib import dados
 from lib import estilo as E
 
 st.title("Hospedagem")
-st.caption("Taxa de ocupação hoteleira (2015–2025) e capacidade da rede de hospedagem (2015–2024).")
+st.caption("Taxa de ocupação hoteleira nos finais de semana e feriados (2015–2025) e capacidade da rede "
+           "de hospedagem (2015–2024).")
 
 oc = dados.ocupacao()
 oc_anual = dados.ocupacao_anual()
@@ -26,7 +27,7 @@ with aba1:
 
     c1, c2 = st.columns([1.15, 1], gap="large")
     with c1:
-        E.titulo_grafico("Taxa de ocupação mês a mês", f"{recorte} (%) nos anos escolhidos")
+        E.titulo_grafico("Taxa de ocupação mês a mês", f"{recorte} (%), finais de semana e feriados, nos anos escolhidos")
         if anos_sel:
             d = oc[oc["ano"].isin(anos_sel)].copy()
             d["ano_txt"] = d["ano"].astype(str)
@@ -43,10 +44,13 @@ with aba1:
         mat.columns = E.MESES
         E.mostrar(E.mapa_calor(mat, fmt=",.0f", sufixo="%", titulo_escala="ocupação"), "oc_calor")
 
+    E.nota("A pesquisa do Observatório mede a ocupação hoteleira <b>nos finais de semana e feriados</b>; "
+           "os valores não representam a ocupação de todos os dias do mês.")
     E.tabela(oc.drop(columns=["fonte_relatorio"]), "ocupacao_hoteleira_mensal.csv")
 
     st.write("")
-    E.titulo_grafico("Média anual por área do município", "1º distrito (centro histórico) × 2º ao 5º distrito (%)")
+    E.titulo_grafico("Média anual por área do município",
+                     "1º distrito (centro histórico) × 2º ao 5º distrito (%), finais de semana e feriados")
     longo = oc_anual.melt(id_vars="ano", value_vars=["distrito_1_pct", "distritos_2a5_pct"], var_name="area",
                           value_name="taxa")
     longo["area"] = longo["area"].map({"distrito_1_pct": "1º distrito", "distritos_2a5_pct": "2º ao 5º distrito"})

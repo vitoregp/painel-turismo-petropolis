@@ -44,7 +44,9 @@ sel["nome"] = sel["atrativo"].map(E.curto)
 sel["detalhe"] = [
     f"{o}" + (f" · {int(m)} meses com dado" if pd.notna(m) and o == "soma dos meses" else "")
     + (" · OCR não conferido" if c == "não" else "")
-    for o, m, c in zip(sel["origem_valor"], sel["meses_com_dado"], sel["confere"])
+    + (" · inclui valor de OCR ajustado pela reconciliação (conferido no PDF)" if aj == "sim" else "")
+    for o, m, c, aj in zip(sel["origem_valor"], sel["meses_com_dado"], sel["confere"],
+                           sel.get("ocr_ajustado", pd.Series("", index=sel.index)))
 ]
 cores_nome = {E.curto(k): v for k, v in cores.items()}
 

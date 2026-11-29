@@ -16,8 +16,9 @@ TINTA_FRACA = "#898781"
 GRADE = "#e1e0d9"
 FONTE = '"Source Sans Pro", "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 
-# Paleta de 8 cores em ordem fixa (testada para daltonismo).
-CATEGORICA = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+# Paleta de 8 cores em ordem fixa. Testada por simulação de protanopia, deuteranopia e tritanopia
+# (scripts/teste_daltonismo.py): nenhum par fica abaixo de ΔE00 = 5 (resultados em scripts/resultados_*.csv).
+CATEGORICA = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#004d40", "#6d597a", "#800000"]
 # Tons de azul, do claro ao escuro, para os mapas de calor.
 SEQUENCIAL = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5",
               "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b"]

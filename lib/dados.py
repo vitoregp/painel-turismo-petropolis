@@ -84,11 +84,24 @@ def pedagogico() -> pd.DataFrame:
 
 
 def ancoras_anual() -> pd.DataFrame:
-    """Soma anual dos 6 atrativos presentes em todos os relatórios (base comparável)."""
+    """
+    Soma anual dos 6 atrativos presentes em todos os relatórios (base comparável).
+    `meses_faltando` lista os atrativos-âncora sem dado em algum mês daquele ano (fechados ou não
+    informados no relatório); nesses anos a soma é parcial e o ponto aparece vazado no gráfico.
+    """
     a = atrativos_anual()
     a = a[a["atrativo"].isin(ANCORAS)]
+    from lib.estilo import curto
+
+    inc = a[a["meses_com_dado"].notna() & (a["meses_com_dado"] < 12)]
+    falta = (inc.assign(txt=inc["atrativo"].map(curto) + " (" + inc["meses_com_dado"].astype(int).astype(str) + " meses)")
+             .groupby("ano")["txt"].agg("; ".join))
     g = a.groupby("ano").agg(visitantes=("visitantes", "sum"), n=("atrativo", "nunique")).reset_index()
-    return g[g["n"] == len(ANCORAS)].drop(columns="n")
+    g = g[g["n"] == len(ANCORAS)].drop(columns="n")
+    g["meses_faltando"] = g["ano"].map(falta).fillna("")
+    g["parcial"] = g["meses_faltando"] != ""
+    return g
+
 
 
 @st.cache_data(show_spinner=False)
@@ -101,18 +114,20 @@ def zip_todos() -> bytes:
 
 
 DICIONARIO = [
-    ("atrativos_mensal", "Visitantes por atrativo e mês (2015–2024).",
-     "ano, mes_num, mes, atrativo, categoria, visitantes, ocr_confere, fonte_*"),
+    ("atrativos_mensal", "Visitantes por atrativo e mês (2015–2024). Em 2022–2023 (OCR): ocr_confere = a linha "
+     "fecha com o total impresso; ocr_ajustado = valor trocado pela reconciliação (leitura original em valor_lido_ocr).",
+     "ano, mes_num, mes, atrativo, categoria, visitantes, ocr_confere, ocr_ajustado, valor_lido_ocr, fonte_*"),
     ("atrativos_anual", "Visitantes por atrativo e ano (2015–2025): total publicado ou soma dos meses.",
-     "ano, atrativo, categoria, ancora, visitantes, origem_valor, confere, meses_com_dado, fonte_*"),
-    ("ocupacao_mensal", "Taxa de ocupação hoteleira mensal (%), geral e por distrito (2015–2025).",
+     "ano, atrativo, categoria, ancora, visitantes, origem_valor, confere, ocr_ajustado, meses_com_dado, fonte_*"),
+    ("ocupacao_mensal", "Taxa de ocupação hoteleira nos finais de semana e feriados, mensal (%), geral e por "
+     "distrito (2015–2025).",
      "ano, mes_num, mes, distrito_1_pct, distritos_2a5_pct, taxa_media_pct, fonte_*"),
     ("capacidade_tipo", "Meios de hospedagem (MHs), unidades habitacionais (UHs) e leitos por tipo (2015–2024).",
      "ano, tipo, mhs, pct_mhs, uhs, pct_uhs, leitos, pct_leitos, fonte_*"),
     ("capacidade_regiao", "Capacidade por região do município (2015–2024).",
      "ano, regiao, mhs, uhs, leitos (+ %), divisao_regional, fonte_*"),
     ("cits_origem_anual", "Turistas atendidos nos CITs: nacionais × internacionais (2015–2025).",
-     "ano, nacionais, internacionais, total, pct_internacionais, fonte_*"),
+     "ano, nacionais, internacionais, total (impresso), pct_internacionais, origem_total, fonte_*"),
     ("procedencia_estados", "Turistas brasileiros atendidos nos CITs por estado de origem (2015–2023).",
      "ano, uf, sigla, turistas, pct, cobertura, fonte_*"),
     ("procedencia_paises", "Turistas estrangeiros atendidos nos CITs por país (2015–2024).",
@@ -120,7 +135,7 @@ DICIONARIO = [
     ("disque_turismo_mensal", "Atendimentos do Disque Turismo por canal e mês (2017–2024).",
      "ano, mes_num, mes, canal, atendimentos, fonte_*"),
     ("disque_turismo_anual", "Atendimentos do Disque Turismo por canal e ano (2015–2025).",
-     "ano, canal, atendimentos, origem_valor"),
+     "ano, canal, atendimentos, origem_valor, fonte_*"),
     ("estrada_real_mensal", "Passaportes da Estrada Real emitidos/carimbados em Petrópolis (2021–2024).",
      "ano, mes_num, mes, indicador, quantidade, fonte_*"),
     ("turismo_pedagogico", "Visitação escolar nos museus (2015–2025; 2015–2016 só o percentual).",

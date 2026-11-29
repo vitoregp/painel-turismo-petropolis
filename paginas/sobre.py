@@ -32,8 +32,11 @@ with c2:
     st.markdown(
         """
 - **Pandemia (2020–2021):** atrativos e CITs fechados ou com restrições durante boa parte do período.
-- **OCR não conferido:** 2022 e 2023 trazem quadros em imagem; quando a soma dos meses não bateu
-  com o total, o valor aparece com marcador vazado e pode ser excluído no filtro.
+- **OCR (2022 e 2023):** os quadros em imagem foram lidos por OCR. A coluna `ocr_confere` indica se a soma
+  dos meses fecha com o total impresso; `ocr_ajustado` marca os valores trocados pela reconciliação do OCR
+  (a leitura original fica em `valor_lido_ocr`), todos conferidos no PDF. Valores não conferidos aparecem
+  com marcador vazado e podem ser excluídos no filtro.
+- **Ocupação hoteleira:** medida nos finais de semana e feriados, não em todos os dias do mês.
 - **2025:** o relatório traz apenas totais anuais (sem meses, procedência por país/estado ou capacidade).
 - **Regiões de hospedagem:** a divisão mudou em 2017 (7 → 8 regiões).
 - **PARNASO:** as sedes Teresópolis e Guapimirim ficam fora do município; nos agregados de

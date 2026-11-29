@@ -13,7 +13,8 @@ Principais tratamentos:
   - classifica os atrativos (histórico-cultural, natural, entretenimento cultural);
   - define a visitação anual de cada atrativo: total publicado em texto, depois total lido
     por OCR e, por último, a soma dos meses;
-  - marca os valores lidos por OCR que não conferem com o total (ocr_confere);
+  - marca os valores lidos por OCR que não conferem com o total (ocr_confere) e os que foram
+    trocados pela reconciliação do OCR (ocr_ajustado, com a leitura original em valor_lido_ocr);
   - inclui séries que só existem nas pastas anuais (2015-2016 e relatórios só com totais anuais).
 """
 from __future__ import annotations
@@ -36,6 +37,16 @@ def ler(caminho: Path) -> pd.DataFrame:
 def sem_acento(txt: str) -> str:
     txt = unicodedata.normalize("NFKD", str(txt))
     return "".join(c for c in txt if not unicodedata.combining(c)).lower()
+
+
+def juntar(s: pd.Series) -> str:
+    """Páginas/tabelas de origem de um agregado, sem repetição e na ordem em que aparecem (ex.: '3; 4')."""
+    vals = []
+    for v in s.dropna().astype(str):
+        for p in v.split("; "):
+            if p and p not in vals:
+                vals.append(p)
+    return "; ".join(vals)
 
 
 def salvar(df: pd.DataFrame, saida: Path, nome: str) -> None:
@@ -141,8 +152,15 @@ def preparar_atrativos(ent: Path, saida: Path) -> pd.DataFrame:
     m["visitantes"] = m["visitantes"].round()
     m["mes_num"] = m["mes_num"].astype(int)
     m["categoria"] = m["atrativo"].map(categoria)
-    m["ocr_confere"] = m["ocr_confere"].map({True: "sim", False: "não", "True": "sim", "False": "não"}).fillna("não se aplica")
-    m = m[["ano", "mes_num", "mes", "atrativo", "categoria", "visitantes", "ocr_confere",
+    simnao = {True: "sim", False: "não", "True": "sim", "False": "não"}
+    for c in ("ocr_ajustado", "valor_lido_ocr"):
+        if c not in m:
+            m[c] = None
+    eh_ocr = m["ocr_confere"].notna()
+    m["ocr_confere"] = m["ocr_confere"].map(simnao).fillna("não se aplica")
+    m["ocr_ajustado"] = m["ocr_ajustado"].map(simnao).where(eh_ocr).fillna("não se aplica")
+    m["valor_lido_ocr"] = pd.to_numeric(m["valor_lido_ocr"], errors="coerce").where(m["ocr_ajustado"] == "sim").round().astype("Int64")
+    m = m[["ano", "mes_num", "mes", "atrativo", "categoria", "visitantes", "ocr_confere", "ocr_ajustado", "valor_lido_ocr",
            "fonte_relatorio", "fonte_pagina", "fonte_tabela"]].sort_values(["ano", "atrativo", "mes_num"])
     salvar(m, saida, "atrativos_mensal.csv")
 
@@ -152,10 +170,14 @@ def preparar_atrativos(ent: Path, saida: Path) -> pd.DataFrame:
          .agg(visitantes=("visitantes", "sum"),
               meses_com_dado=("visitantes", "count"),
               meses_ocr_nao_conferidos=("ocr_confere", lambda s: int((s == "não").sum())),
-              fonte_pagina=("fonte_pagina", "first"), fonte_tabela=("fonte_tabela", "first"))
+              meses_ocr=("ocr_ajustado", lambda s: int((s != "não se aplica").sum())),
+              meses_ocr_ajustados=("ocr_ajustado", lambda s: int((s == "sim").sum())),
+              fonte_pagina=("fonte_pagina", juntar), fonte_tabela=("fonte_tabela", juntar))
          .reset_index())
     g["origem_valor"] = "soma dos meses"
     g["confere"] = g["meses_ocr_nao_conferidos"].map(lambda n: "não" if n else "sim")
+    g["ocr_ajustado"] = ["sim" if a else ("não" if n else "não se aplica")
+                         for a, n in zip(g["meses_ocr_ajustados"], g["meses_ocr"])]
 
     oficiais = []
     # 2022, Quadro 1 (OCR, coluna Total)
@@ -164,9 +186,11 @@ def preparar_atrativos(ent: Path, saida: Path) -> pd.DataFrame:
     for _, r in w22.iterrows():
         a = canon_atrativo(r["indicador"])
         if a:
+            ajust = "total" in str(r.get("ocr_celulas_ajustadas", "")).split(", ")
             oficiais.append(dict(ano=2022, atrativo=a, visitantes=float(r["total"]),
                                  origem_valor="total publicado (OCR)",
                                  confere="sim" if str(r["ocr_confere"]) == "True" else "não",
+                                 ocr_ajustado="sim" if ajust else "não",
                                  fonte_pagina=r["fonte_pagina"], fonte_tabela=r["fonte_tabela"]))
     # 2023, Gráfico 1 (texto)
     f = ent / "2023" / "atrativos_total_anual.csv"
@@ -175,7 +199,7 @@ def preparar_atrativos(ent: Path, saida: Path) -> pd.DataFrame:
         a = canon_atrativo(r["atrativo"])
         if a:
             oficiais.append(dict(ano=2023, atrativo=a, visitantes=float(r["visitantes"]),
-                                 origem_valor="total publicado", confere="sim",
+                                 origem_valor="total publicado", confere="sim", ocr_ajustado="não se aplica",
                                  fonte_pagina=r["fonte_pagina"], fonte_tabela=r["fonte_tabela"]))
     # Relatórios só com totais anuais (2025, Tabela 1, e os seguintes no mesmo formato)
     anos_so_anuais = []
@@ -186,9 +210,9 @@ def preparar_atrativos(ent: Path, saida: Path) -> pd.DataFrame:
             a = canon_atrativo(r["indicador"])
             if a and float(r["total_anual"]) > 0:
                 oficiais.append(dict(ano=ano_f, atrativo=a, visitantes=float(r["total_anual"]),
-                                     origem_valor="total publicado", confere="sim",
+                                     origem_valor="total publicado", confere="sim", ocr_ajustado="não se aplica",
                                      fonte_pagina=r["fonte_pagina"], fonte_tabela=r["fonte_tabela"]))
-    of = pd.DataFrame(oficiais, columns=["ano", "atrativo", "visitantes", "origem_valor", "confere",
+    of = pd.DataFrame(oficiais, columns=["ano", "atrativo", "visitantes", "origem_valor", "confere", "ocr_ajustado",
                                          "fonte_pagina", "fonte_tabela"])
     of = of[of["visitantes"] > 0]
 
@@ -205,7 +229,7 @@ def preparar_atrativos(ent: Path, saida: Path) -> pd.DataFrame:
     anual["categoria"] = anual["atrativo"].map(categoria)
     anual["ancora"] = anual["atrativo"].isin(ANCORAS)
     anual["fonte_relatorio"] = anual["ano"]
-    anual = anual[["ano", "atrativo", "categoria", "ancora", "visitantes", "origem_valor", "confere",
+    anual = anual[["ano", "atrativo", "categoria", "ancora", "visitantes", "origem_valor", "confere", "ocr_ajustado",
                    "meses_com_dado", "fonte_relatorio", "fonte_pagina", "fonte_tabela"]]
     anual = anual.sort_values(["ano", "visitantes"], ascending=[True, False])
     anual["visitantes"] = anual["visitantes"].round().astype("Int64")
@@ -250,8 +274,12 @@ def preparar_cits(ent: Path, saida: Path) -> None:
         d["k"] = d["origem"].map(sem_acento)
         nac = d.loc[d["k"].str.startswith("nacion"), "turistas"].sum()
         inter = d.loc[d["k"].str.startswith("internac"), "turistas"].sum()
+        impresso = d.loc[d["k"] == "total", "turistas"]
+        total = int(impresso.iloc[0]) if len(impresso) else int(nac + inter)   # total impresso no relatório
         linhas.append(dict(ano=int(pasta.name), nacionais=int(nac), internacionais=int(inter),
-                           total=int(nac + inter), pct_internacionais=round(100 * inter / (nac + inter), 2),
+                           total=total, pct_internacionais=round(100 * inter / total, 2),
+                           origem_total="total publicado" if len(impresso) else "soma",
+                           fonte_relatorio=int(pasta.name),
                            fonte_pagina=d["fonte_pagina"].iloc[0], fonte_tabela=d["fonte_tabela"].iloc[0]))
     salvar(pd.DataFrame(linhas), saida, "cits_origem_anual.csv")
 
@@ -323,15 +351,18 @@ def preparar_disque(ent: Path, saida: Path) -> None:
     d = d.rename(columns={"valor": "atendimentos"})
     salvar(d.sort_values(["ano", "canal", "mes_num"]), saida, "disque_turismo_mensal.csv")
 
-    a = d.groupby(["ano", "canal"], as_index=False)["atendimentos"].sum()
+    a = (d.groupby(["ano", "canal"], as_index=False)
+         .agg(atendimentos=("atendimentos", "sum"), fonte_relatorio=("fonte_relatorio", "first"),
+              fonte_pagina=("fonte_pagina", juntar), fonte_tabela=("fonte_tabela", juntar)))
     a["origem_valor"] = "soma dos meses"
     extra = []
+    fonte = lambda r: dict(fonte_relatorio=r["fonte_relatorio"], fonte_pagina=r["fonte_pagina"], fonte_tabela=r["fonte_tabela"])
     for ano in (2015, 2016):
         f = ent / str(ano) / "disque_turismo_total.csv"
         if f.exists():
             t = ler(f)
             extra.append(dict(ano=ano, canal="Telefone (0800)", atendimentos=float(t[f"v{ano}"].iloc[0]),
-                              origem_valor="total publicado"))
+                              origem_valor="total publicado", **fonte(t.iloc[0])))
     for f in sorted(ent.glob("20[0-9][0-9]/indicadores_anual.csv")):   # relatórios só com totais anuais
         ano_f = int(f.parent.name)
         if (d["ano"] == ano_f).any():
@@ -339,11 +370,13 @@ def preparar_disque(ent: Path, saida: Path) -> None:
         for _, r in ler(f).iterrows():
             k = sem_acento(r["indicador"])
             if "disque" in k and "0800" in k:
-                extra.append(dict(ano=ano_f, canal="Telefone (0800)", atendimentos=r["total_anual"], origem_valor="total publicado"))
+                extra.append(dict(ano=ano_f, canal="Telefone (0800)", atendimentos=r["total_anual"], origem_valor="total publicado", **fonte(r)))
             elif "disque" in k and "whats" in k:
-                extra.append(dict(ano=ano_f, canal="WhatsApp", atendimentos=r["total_anual"], origem_valor="total publicado"))
+                extra.append(dict(ano=ano_f, canal="WhatsApp", atendimentos=r["total_anual"], origem_valor="total publicado", **fonte(r)))
     a = pd.concat([pd.DataFrame(extra), a], ignore_index=True).sort_values(["ano", "canal"])
     a["atendimentos"] = a["atendimentos"].round().astype("Int64")
+    a["fonte_relatorio"] = a["fonte_relatorio"].astype("Int64")
+    a = a[["ano", "canal", "atendimentos", "origem_valor", "fonte_relatorio", "fonte_pagina", "fonte_tabela"]]
     salvar(a, saida, "disque_turismo_anual.csv")
 
 

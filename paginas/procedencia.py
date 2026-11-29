@@ -33,7 +33,7 @@ with aba1:
         E.mostrar(fig, "proc_pctint")
     E.nota("Os números refletem quem procurou os CITs, não o total de turistas da cidade. Em 2020–2022 os postos "
            "funcionaram com restrições, o que explica a queda acentuada.")
-    E.tabela(ci.drop(columns=["fonte_pagina", "fonte_tabela"]), "cits_origem_anual.csv")
+    E.tabela(ci.drop(columns=["fonte_relatorio", "fonte_pagina", "fonte_tabela"]), "cits_origem_anual.csv")
 
 
 def bloco_origem(df, coluna, rotulo, anos, padrao_evolucao, chave, excluir_rotulo=None, excluir_valor=None):

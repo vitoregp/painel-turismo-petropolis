@@ -37,8 +37,9 @@ linha1[0].metric(
     help="Soma dos atrativos presentes em todos os relatórios: " + ", ".join(dados.ANCORAS) + ".",
 )
 v, va = valor(oc, "taxa_media_pct", ano), valor(oc, "taxa_media_pct", ant)
-linha1[1].metric("Ocupação hoteleira média", E.fmt_pct(v), E.delta_pp(v, va), border=True,
-                 help="Média das 12 taxas mensais de ocupação (todos os distritos).")
+linha1[1].metric("Ocupação hoteleira média (fins de semana e feriados)", E.fmt_pct(v), E.delta_pp(v, va), border=True,
+                 help="Média das 12 taxas mensais de ocupação hoteleira medidas nos finais de semana e feriados "
+                      "(todos os distritos). A pesquisa não mede os dias úteis.")
 v, va = valor(ci, "total", ano), valor(ci, "total", ant)
 linha1[2].metric("Turistas atendidos nos CITs", E.fmt_int(v), E.delta_pct(v, va), border=True,
                  help="Turistas atendidos nos Centros de Informações Turísticas (nacionais + internacionais).")
@@ -68,14 +69,19 @@ st.write("")
 # Gráficos
 c1, c2 = st.columns(2, gap="large")
 with c1:
-    E.titulo_grafico("Visitação nos 6 atrativos-âncora", "Visitantes por ano")
-    fig = E.grafico_linhas(anc, "ano", "visitantes", None, E.DESTAQUE, pandemia=True, altura=320,
-                           nome_serie="Visitantes")
+    E.titulo_grafico("Visitação nos 6 atrativos-âncora", "Visitantes por ano · ponto vazado = ano com âncora sem dado em algum mês")
+    anc_g = anc.assign(detalhe=anc["meses_faltando"].map(lambda t: f"Meses faltando: {t}" if t else "12 meses em todos"))
+    fig = E.grafico_linhas(anc_g, "ano", "visitantes", None, E.DESTAQUE, pandemia=True, altura=320,
+                           nome_serie="Visitantes", aberto="parcial", hover_extra="detalhe")
     E.destacar_ponto(fig, ano, valor(anc, "visitantes", ano), E.fmt_int(valor(anc, "visitantes", ano)))
     E.mostrar(fig, "pan_anc")
-    E.tabela(anc, "visitacao_atrativos_ancora.csv")
+    parciais = anc[anc["parcial"]]
+    if len(parciais):
+        E.nota("Soma parcial (algum atrativo-âncora fechado ou sem dado em parte do ano): "
+               + "; ".join(f"<b>{a}</b>: {t}" for a, t in zip(parciais["ano"], parciais["meses_faltando"])) + ".")
+    E.tabela(anc.drop(columns=["parcial"]), "visitacao_atrativos_ancora.csv")
 with c2:
-    E.titulo_grafico("Ocupação hoteleira", "Taxa média anual (%)")
+    E.titulo_grafico("Ocupação hoteleira", "Taxa média anual nos finais de semana e feriados (%)")
     fig = E.grafico_linhas(oc, "ano", "taxa_media_pct", None, E.DESTAQUE, fmt_y=",.0f", fmt_hover=",.1f",
                            sufixo="%", pandemia=True, altura=320, nome_serie="Ocupação média")
     E.destacar_ponto(fig, ano, valor(oc, "taxa_media_pct", ano), E.fmt_pct(valor(oc, "taxa_media_pct", ano)))
@@ -91,7 +97,7 @@ with c3:
     fig = E.grafico_barras_empilhadas(longo, "ano", "turistas", "origem", cores, pandemia=True, altura=320,
                                       ordem=["Nacionais", "Internacionais"])
     E.mostrar(fig, "pan_cits")
-    E.tabela(ci.drop(columns=["fonte_pagina", "fonte_tabela"]), "cits_nacionais_internacionais.csv")
+    E.tabela(ci.drop(columns=["fonte_relatorio", "fonte_pagina", "fonte_tabela"]), "cits_nacionais_internacionais.csv")
 with c4:
     E.titulo_grafico(f"Atrativos mais visitados em {ano}", "Dez maiores; inclui apenas a sede Petrópolis do PARNASO")
     top = atr[(atr["ano"] == ano) & ~atr["atrativo"].isin(dados.FORA_DO_MUNICIPIO)].nlargest(10, "visitantes").copy()
