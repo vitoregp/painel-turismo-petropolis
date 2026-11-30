@@ -1,4 +1,4 @@
-"""Painel do Turismo de Petrópolis - Projeto de Extensão (UCP).
+"""Painel do Turismo de Petrópolis - Projeto de Conclusão de Curso (UCP).
 
 Para rodar: streamlit run app.py
 """
@@ -33,7 +33,7 @@ pg = st.navigation(paginas)
 with st.sidebar:
     st.caption(
         "Dados extraídos dos relatórios anuais **Desempenho do Turismo de Petrópolis** "
-        "(2015–2025). Projeto de Extensão — UCP."
+        "(2015–2025). Projeto de Conclusão de Curso — UCP."
     )
 
 pg.run()
