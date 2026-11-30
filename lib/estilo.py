@@ -102,6 +102,7 @@ def css() -> None:
           .block-container {padding-top: 2.2rem; padding-bottom: 3rem; max-width: 1320px;}
           [data-testid="stMetricValue"] {font-size: 1.85rem; font-weight: 600;}
           [data-testid="stMetricLabel"] p {color: #52514e; font-size: 0.92rem;}
+          [data-testid="stMetricLabel"] * {white-space: normal !important; overflow: visible !important; text-overflow: clip !important;}
           [data-testid="stCaptionContainer"] {color: #6b6a65;}
           h1 {font-size: 2rem !important; font-weight: 700 !important; letter-spacing: -0.01em;}
           h3 {font-size: 1.12rem !important; font-weight: 600 !important; margin-bottom: 0 !important;}

@@ -23,8 +23,10 @@ total publicado no relatório em texto (2023 e 2025), do total publicado lido po
 ou da soma dos meses disponíveis. A coluna `origem_valor` informa qual foi usado.
 
 **Atrativos-âncora.** Seis atrativos aparecem em todos os relatórios (Museu Imperial, Casa de Santos Dumont,
-Bohemia, Casa do Colono, Estação Nogueira e Casa Stefan Zweig). A soma deles é a base comparável
-usada no Panorama, já que a lista de atrativos monitorados mudou ao longo dos anos.
+Bohemia, Casa do Colono, Estação Nogueira e Casa Stefan Zweig). A soma deles é a série de referência
+usada no Panorama, já que a lista de atrativos monitorados mudou ao longo dos anos. Estar em todos os
+relatórios não garante os 12 meses: de 2020 a 2023 algum âncora ficou sem dado em parte do ano, e esses
+anos aparecem com marcador vazado.
 """
     )
 with c2:
@@ -37,6 +39,8 @@ with c2:
   (a leitura original fica em `valor_lido_ocr`), todos conferidos no PDF. Valores não conferidos aparecem
   com marcador vazado e podem ser excluídos no filtro.
 - **Ocupação hoteleira:** medida nos finais de semana e feriados, não em todos os dias do mês.
+- **CITs:** pessoas atendidas nos postos, não o total de turistas da cidade; o número de postos em
+  funcionamento e a relação entre turistas e atendimentos mudaram ao longo da série.
 - **2025:** o relatório traz apenas totais anuais (sem meses, procedência por país/estado ou capacidade).
 - **Regiões de hospedagem:** a divisão mudou em 2017 (7 → 8 regiões).
 - **PARNASO:** as sedes Teresópolis e Guapimirim ficam fora do município; nos agregados de

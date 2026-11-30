@@ -31,8 +31,9 @@ with aba1:
         E.destacar_ponto(fig, ult["ano"], ult["pct_internacionais"], E.fmt_pct(ult["pct_internacionais"]),
                          cor=E.CATEGORICA[1])
         E.mostrar(fig, "proc_pctint")
-    E.nota("Os números refletem quem procurou os CITs, não o total de turistas da cidade. Em 2020–2022 os postos "
-           "funcionaram com restrições, o que explica a queda acentuada.")
+    E.nota("Os números refletem quem procurou os CITs, não o total de turistas da cidade. Em 2020–2022 houve postos "
+           "fechados por períodos (pandemia e chuvas de 2022, segundo as notas dos relatórios), e o número de postos "
+           "em funcionamento mudou ao longo da série.")
     E.tabela(ci.drop(columns=["fonte_relatorio", "fonte_pagina", "fonte_tabela"]), "cits_origem_anual.csv")
 
 
